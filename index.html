@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="メモ">
+<title>ひとことメモ</title>
+<style>
+:root{color-scheme:light;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
+body{margin:0;min-height:100vh}
+[hidden]{display:none!important}
+/* 一列: 見出し、入力欄、付箋の一覧 */
+:root{--bg:#f3f5f4;--fg:#1d2624;--sub:#5f6d69;--note:#ffe97a;--note-fg:#2b2708;--field:#fff;--line:#c7d0cd;--accent:#14715c;--on-accent:#fff}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#141a19;--fg:#e6edeb;--sub:#94a39f;--note:#e8cf55;--note-fg:#231f05;--field:#1f2826;--line:#394643;--accent:#5cc9ac;--on-accent:#06231c;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#141a19;--fg:#e6edeb;--sub:#94a39f;--note:#e8cf55;--note-fg:#231f05;--field:#1f2826;--line:#394643;--accent:#5cc9ac;--on-accent:#06231c;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:16px/1.6 -apple-system,"Hiragino Sans",sans-serif;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:24px 40px}
+main{max-width:32rem;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+h1{font-size:1.6rem;margin:0}
+form{display:flex;flex-direction:column;gap:8px}
+textarea{width:100%;min-height:5.5em;padding:12px;font:inherit;color:var(--fg);background:var(--field);border:1px solid var(--line);border-radius:10px;resize:vertical}
+button{font:inherit;cursor:pointer}
+button:focus-visible,textarea:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.add{min-height:48px;border:0;border-radius:10px;background:var(--accent);color:var(--on-accent);font-weight:700}
+ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+li{background:var(--note);color:var(--note-fg);padding:12px 14px;display:flex;gap:10px;align-items:flex-start;box-shadow:0 2px 4px #0002}
+li p{margin:0;flex:1;min-width:0;white-space:pre-wrap;overflow-wrap:anywhere}
+li button{background:none;border:0;color:inherit;text-decoration:underline;min-width:44px;min-height:32px}
+.sub{color:var(--sub);font-size:.85rem;margin:0}
+.undo{background:none;border:0;color:var(--accent);text-decoration:underline;min-height:40px}
+</style>
+</head>
+<body>
+<main>
+  <h1>ひとことメモ</h1>
+  <form id="f">
+    <textarea id="t" placeholder="思いついたことを書く" aria-label="メモ"></textarea>
+    <button class="add" type="submit">追加</button>
+  </form>
+  <button class="undo" id="undo" type="button" hidden>削除を元に戻す</button>
+  <p class="sub" id="status" role="status"></p>
+  <ul id="list"></ul>
+</main>
+<script>
+const KEY='memos';
+let memos=[],last=null,saved=true;
+try{const v=JSON.parse(localStorage.getItem(KEY));if(Array.isArray(v))memos=v}catch(e){saved=false}
+const $=id=>document.getElementById(id);
+function save(){try{localStorage.setItem(KEY,JSON.stringify(memos));saved=true}catch(e){saved=false}}
+function render(){
+  $('list').replaceChildren(...memos.map((m,i)=>{
+    const li=document.createElement('li'),p=document.createElement('p'),b=document.createElement('button');
+    p.textContent=m;b.type='button';b.textContent='削除';
+    b.onclick=()=>{last={m,i};memos.splice(i,1);save();$('undo').hidden=false;render()};
+    li.append(p,b);return li}));
+  $('status').textContent=!saved?'この画面ではメモを保存できません。閉じると消えます。':memos.length?memos.length+'件':'メモはまだありません。上の欄に書いて「追加」を押してください。';
+}
+$('f').addEventListener('submit',e=>{e.preventDefault();const v=$('t').value.trim();if(!v)return;memos.unshift(v);$('t').value='';save();render()});
+$('undo').onclick=()=>{if(last){memos.splice(last.i,0,last.m);last=null;save();render()}$('undo').hidden=true};
+render();
+</script>
+</body>
+</html>
